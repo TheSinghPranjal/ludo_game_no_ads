@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../home/home_screen.dart';
 import '../widgets/game_background.dart';
 import '../widgets/ludo_logo.dart';
@@ -97,21 +98,30 @@ class _SplashBody extends StatelessWidget {
                       children: [
                         LudoLogo(size: logoSize),
                         SizedBox(height: logoSize * 0.16),
-                        Text(
-                          'Ludo Game',
-                          maxLines: 1,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontFamily: AppFonts.display,
-                            fontSize: titleSize,
-                            height: 1.05,
-                            color: AppColors.gold,
-                            shadows: const [
-                              Shadow(
-                                color: Color(0xFF0E1A66),
-                                offset: Offset(0, 3),
+                        // Shrinks on its own, so a long name leaves the logo big.
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: math.max(0.0, constraints.maxWidth - 40),
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              AppInfo.name,
+                              maxLines: 1,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: AppFonts.display,
+                                fontSize: titleSize,
+                                height: 1.05,
+                                color: AppColors.gold,
+                                shadows: const [
+                                  Shadow(
+                                    color: Color(0xFF0E1A66),
+                                    offset: Offset(0, 3),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ],
@@ -142,11 +152,11 @@ class _StudioByline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The splash sits on the navy game background in both brightness modes,
+    // The splash sits on the navy game background in both themes,
     // so the credit uses light colors that stay readable there.
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: AppColors.navyPanel,
+        color: GamePalette.of(context).panel,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: const Color(0x66FFD54F)),
       ),

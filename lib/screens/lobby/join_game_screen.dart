@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../../domain/models/game_status.dart';
 import '../../domain/models/player_color.dart';
 import '../../state/providers/session_provider.dart';
@@ -66,7 +67,7 @@ class _JoinGameScreenState extends ConsumerState<JoinGameScreen> {
                   hintText: '192.168.x.x',
                   hintStyle: const TextStyle(color: AppColors.textMuted),
                   filled: true,
-                  fillColor: AppColors.card,
+                  fillColor: GamePalette.of(context).card,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),

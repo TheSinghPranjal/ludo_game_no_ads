@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../../domain/models/player_color.dart';
 import '../../domain/models/player_state.dart';
 import 'ludo_logo.dart';
@@ -50,7 +51,7 @@ class PlayerHudCard extends StatelessWidget {
       duration: const Duration(milliseconds: 250),
       padding: EdgeInsets.fromLTRB(5, 5, compact ? 14 : 18, 5),
       decoration: BoxDecoration(
-        color: AppColors.navyPanel,
+        color: GamePalette.of(context).panel,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(
           color: isTurn
@@ -299,7 +300,7 @@ class LobbyPlayerTile extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: GamePalette.of(context).card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: selected

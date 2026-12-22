@@ -10,7 +10,7 @@ void main() {
     await _pumpSplash(tester, const Size(390, 844), Brightness.dark);
     await tester.pump(TimingConstants.splashEntrance);
 
-    expect(find.text('Ludo Game'), findsOneWidget);
+    expect(find.text('Ludo Game : No Ads'), findsOneWidget);
     expect(find.text('by'), findsOneWidget);
     expect(find.text('The Lazy Bear Club'), findsOneWidget);
     expect(
@@ -32,7 +32,7 @@ void main() {
     );
     await tester.pump(TimingConstants.splashEntrance);
 
-    expect(find.text('Ludo Game'), findsOneWidget);
+    expect(find.text('Ludo Game : No Ads'), findsOneWidget);
     expect(find.text('by'), findsOneWidget);
     expect(find.text('The Lazy Bear Club'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -51,13 +51,13 @@ void main() {
 
   testWidgets('splash gives way to the home screen', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: LudoApp()));
-    expect(find.text('Ludo Game'), findsOneWidget);
+    expect(find.text('Ludo Game : No Ads'), findsOneWidget);
     expect(find.text('PLAY ON THIS DEVICE'), findsNothing);
 
     await tester.pump(TimingConstants.splashHold);
     await tester.pumpAndSettle();
 
-    expect(find.text('Ludo Game'), findsNothing);
+    expect(find.text('Ludo Game : No Ads'), findsNothing);
     expect(find.text('by'), findsNothing);
     expect(find.text('PLAY ON THIS DEVICE'), findsOneWidget);
   });

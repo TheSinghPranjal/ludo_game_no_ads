@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ludo Game</string>
+	<string>Ludo Game : No Ads</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -54,7 +54,7 @@
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ludo uses the local network so nearby devices can play together over Wi-Fi or a hotspot.</string>
+	<string>Ludo Game : No Ads uses the local network so nearby devices can play together over Wi-Fi or a hotspot.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ludo._tcp</string>

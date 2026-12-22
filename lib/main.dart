@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
 import 'services/review/in_app_review_service.dart';
+import 'state/providers/dark_mode_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +16,10 @@ Future<void> main() async {
   final inAppReview = StoreInAppReviewService(prefs: prefs);
   runApp(
     ProviderScope(
-      overrides: [inAppReviewServiceProvider.overrideWithValue(inAppReview)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        inAppReviewServiceProvider.overrideWithValue(inAppReview),
+      ],
       child: const LudoApp(),
     ),
   );

@@ -1,6 +1,6 @@
 {
-    "name": "ludo_game_no_ads",
-    "short_name": "ludo_game_no_ads",
+    "name": "Ludo Game : No Ads",
+    "short_name": "Ludo Game : No Ads",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0A2566",

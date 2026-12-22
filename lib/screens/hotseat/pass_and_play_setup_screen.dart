@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../../domain/models/player_color.dart';
 import '../../game/tokens/pawn_painter.dart';
 import '../../state/providers/session_provider.dart';
@@ -9,11 +10,6 @@ import '../widgets/game_background.dart';
 import '../widgets/ludo_logo.dart';
 
 const _ink = Color(0xFF071440);
-const _panelGradient = LinearGradient(
-  begin: Alignment.topCenter,
-  end: Alignment.bottomCenter,
-  colors: [Color(0xFF04134A), Color(0xFF061C62)],
-);
 
 class PassAndPlaySetupScreen extends ConsumerStatefulWidget {
   const PassAndPlaySetupScreen({super.key});
@@ -239,13 +235,14 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = GamePalette.of(context);
     final radius = BorderRadius.circular(height / 2);
     final lip = gold ? height * 0.09 : 2.0;
     return Container(
       height: height,
       padding: EdgeInsets.only(bottom: lip),
       decoration: BoxDecoration(
-        color: gold ? const Color(0xFFF08A00) : const Color(0xFF0B3FA8),
+        color: gold ? const Color(0xFFF08A00) : palette.fieldLip,
         borderRadius: radius,
         boxShadow: const [
           BoxShadow(
@@ -270,9 +267,9 @@ class _Pill extends StatelessWidget {
                       Color(0xFFFFB800),
                     ],
                   )
-                : _panelGradient,
+                : palette.fieldGradient,
             border: Border.all(
-              color: gold ? const Color(0xFFFFEE8A) : const Color(0xFF1C74F0),
+              color: gold ? const Color(0xFFFFEE8A) : palette.fieldBorder,
               width: 2,
             ),
           ),
@@ -348,6 +345,7 @@ class _PlayerNameField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = GamePalette.of(context);
     final seat = AppColors.of(color);
     final radius = BorderRadius.circular(18);
     return Stack(
@@ -360,7 +358,7 @@ class _PlayerNameField extends StatelessWidget {
               duration: const Duration(milliseconds: 180),
               height: height,
               decoration: BoxDecoration(
-                gradient: _panelGradient,
+                gradient: palette.fieldGradient,
                 borderRadius: radius,
                 border: Border.all(color: seat, width: 2.5),
                 boxShadow: [
@@ -430,9 +428,9 @@ class _PlayerNameField extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0A3183),
+                      color: palette.control,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFF104199)),
+                      border: Border.all(color: palette.controlBorder),
                     ),
                     child: const Icon(
                       Icons.edit_outlined,
@@ -507,12 +505,13 @@ class _BackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = GamePalette.of(context);
     return OutlinedButton.icon(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.white,
-        backgroundColor: const Color(0x66061C62),
-        side: const BorderSide(color: Color(0xFF1C5FD6), width: 2),
+        backgroundColor: palette.fieldBottom.withValues(alpha: 0.4),
+        side: BorderSide(color: palette.fieldBorder, width: 2),
         shape: const StadiumBorder(),
         minimumSize: const Size(120, 42),
       ),

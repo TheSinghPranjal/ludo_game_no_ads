@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../../domain/models/board_position.dart';
 import '../../domain/models/game_status.dart';
 import '../../domain/models/player_color.dart';
@@ -343,7 +344,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: AppColors.navyPanel,
+                        color: GamePalette.of(context).panel,
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: AppColors.gold, width: 2),
                         boxShadow: const [
@@ -557,9 +558,12 @@ class _TurnPill extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: 140, maxWidth: 260),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 3),
       decoration: BoxDecoration(
-        color: AppColors.navyPanel,
+        color: GamePalette.of(context).panel,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.navyBorder, width: 2),
+        border: Border.all(
+          color: GamePalette.of(context).panelBorder,
+          width: 2,
+        ),
         boxShadow: const [
           BoxShadow(
             color: Color(0x55000000),

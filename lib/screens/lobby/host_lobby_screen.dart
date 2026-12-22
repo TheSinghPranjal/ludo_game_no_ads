@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../../domain/models/game_status.dart';
 import '../../domain/models/player_color.dart';
 import '../../state/providers/session_provider.dart';
@@ -43,7 +44,7 @@ class HostLobbyScreen extends ConsumerWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppColors.card,
+                  color: GamePalette.of(context).card,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: AppColors.gold.withValues(alpha: 0.5),

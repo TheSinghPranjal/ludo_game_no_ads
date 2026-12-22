@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 
 import '../domain/models/player_color.dart';
 
+abstract final class AppInfo {
+  /// Player-facing name. The native projects carry their own copies.
+  static const name = 'Ludo Game : No Ads';
+}
+
 abstract final class AppColors {
   static const background = Color(0xFF071428);
   static const backgroundDeep = Color(0xFF040C18);

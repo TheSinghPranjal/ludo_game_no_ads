@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import 'ludo_logo.dart';
 
 enum GameDialogActionStyle { primary, secondary, danger }
@@ -102,7 +103,7 @@ class _GameDialog<T> extends StatelessWidget {
               painter: _BandSparklePainter(),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(6, _bandHeight, 6, 6),
-                child: _body(),
+                child: _body(GamePalette.of(context)),
               ),
             ),
           ),
@@ -136,16 +137,16 @@ class _GameDialog<T> extends StatelessWidget {
     );
   }
 
-  Widget _body() {
+  Widget _body(GamePalette palette) {
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFFDF8), Color(0xFFF7EEDC)],
+          colors: [palette.dialogTop, palette.dialogBottom],
         ),
-        border: Border.all(color: const Color(0xFFFFF4D6), width: 1.5),
+        border: Border.all(color: palette.dialogRim, width: 1.5),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(18, 26, 18, 20),
@@ -155,12 +156,12 @@ class _GameDialog<T> extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppFonts.display,
                 fontSize: 32,
                 height: 1.1,
-                color: Color(0xFF0E2A80),
-                shadows: [
+                color: palette.dialogTitle,
+                shadows: const [
                   Shadow(color: Color(0x33000000), offset: Offset(0, 2)),
                 ],
               ),
@@ -172,7 +173,7 @@ class _GameDialog<T> extends StatelessWidget {
               style: AppFonts.uiStyle(
                 size: 16,
                 weight: 700,
-                color: const Color(0xFF4A5670),
+                color: palette.dialogText,
               ),
             ),
             const SizedBox(height: 24),

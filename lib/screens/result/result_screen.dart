@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
+import '../../core/game_palette.dart';
 import '../../domain/models/game_state.dart';
 import '../../game/tokens/pin_painter.dart';
 import '../../state/providers/session_provider.dart';
@@ -208,9 +209,12 @@ class _StandingsPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.navyPanel,
+        color: GamePalette.of(context).panel,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.navyBorder, width: 2.5),
+        border: Border.all(
+          color: GamePalette.of(context).panelBorder,
+          width: 2.5,
+        ),
         boxShadow: const [
           BoxShadow(
             color: Color(0x66000000),
@@ -267,6 +271,7 @@ class _StandingRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = GamePalette.of(context);
     return Container(
       height: height,
       padding: const EdgeInsets.only(left: 10, right: 12),
@@ -277,10 +282,12 @@ class _StandingRow extends StatelessWidget {
           end: Alignment.bottomCenter,
           colors: isWinner
               ? const [Color(0xFF2763D6), Color(0xFF143E9A)]
-              : const [Color(0xFF123274), Color(0xFF0C2558)],
+              : [palette.rowTop, palette.rowBottom],
         ),
         border: Border.all(
-          color: isWinner ? AppColors.gold : const Color(0x332F6FE6),
+          color: isWinner
+              ? AppColors.gold
+              : palette.panelBorder.withValues(alpha: 0.2),
           width: isWinner ? 2.5 : 1.5,
         ),
         boxShadow: isWinner

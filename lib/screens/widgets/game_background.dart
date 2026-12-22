@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/game_palette.dart';
 import 'ludo_logo.dart';
 
 class GameBackground extends StatelessWidget {
@@ -11,17 +12,22 @@ class GameBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = GamePalette.of(context);
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: RadialGradient(
-          center: Alignment(0, -0.15),
+          center: const Alignment(0, -0.15),
           radius: 1.1,
-          colors: [Color(0xFF1D52B8), Color(0xFF133E94), Color(0xFF0A2566)],
-          stops: [0, 0.55, 1],
+          colors: [
+            palette.backdropInner,
+            palette.backdropMid,
+            palette.backdropOuter,
+          ],
+          stops: const [0, 0.55, 1],
         ),
       ),
       child: CustomPaint(
-        painter: const _BackdropPainter(),
+        painter: _BackdropPainter(palette.artOpacity),
         child: Scaffold(backgroundColor: Colors.transparent, body: child),
       ),
     );
@@ -29,7 +35,9 @@ class GameBackground extends StatelessWidget {
 }
 
 class _BackdropPainter extends CustomPainter {
-  const _BackdropPainter();
+  const _BackdropPainter(this.opacity);
+
+  final double opacity;
 
   static const _faint = Color(0x1A9CC4FF);
 
@@ -37,6 +45,13 @@ class _BackdropPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
+    final faded = opacity < 1;
+    if (faded) {
+      canvas.saveLayer(
+        Offset.zero & size,
+        Paint()..color = Color.fromRGBO(0, 0, 0, opacity),
+      );
+    }
 
     // Large soft discs in the corners.
     canvas.drawCircle(
@@ -79,6 +94,9 @@ class _BackdropPainter extends CustomPainter {
     _leaf(canvas, Offset(w * 0.0, h * 0.73), w * 0.13, degrees(-60));
     _leaf(canvas, Offset(w * 1.02, h * 0.85), w * 0.17, degrees(200));
     _leaf(canvas, Offset(w * 1.03, h * 0.8), w * 0.13, degrees(235));
+    if (faded) {
+      canvas.restore();
+    }
   }
 
   void _crown(Canvas canvas, Rect r) {
@@ -169,5 +187,6 @@ class _BackdropPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BackdropPainter oldDelegate) =>
+      oldDelegate.opacity != opacity;
 }
