@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
 import '../../domain/models/game_state.dart';
-import '../../game/tokens/marble_painter.dart';
+import '../../game/tokens/pin_painter.dart';
 import '../../state/providers/session_provider.dart';
 import '../../state/session_state.dart';
 import '../../services/review/in_app_review_service.dart';
@@ -296,7 +296,7 @@ class _StandingRow extends StatelessWidget {
           const SizedBox(width: 6),
           CustomPaint(
             size: Size.square(height * 0.68),
-            painter: _MarbleIconPainter(player.color),
+            painter: _PinIconPainter(player.color),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -318,23 +318,24 @@ class _StandingRow extends StatelessWidget {
   }
 }
 
-class _MarbleIconPainter extends CustomPainter {
-  _MarbleIconPainter(this.color);
+class _PinIconPainter extends CustomPainter {
+  _PinIconPainter(this.color);
 
   final PlayerColor color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    MarblePainter.paint(
+    final r = size.height / (PinPainter.top + PinPainter.bottom);
+    PinPainter.paint(
       canvas,
-      size.center(Offset.zero),
-      size.width / 2,
+      Offset(size.width / 2, PinPainter.top * r),
+      r,
       color,
     );
   }
 
   @override
-  bool shouldRepaint(covariant _MarbleIconPainter old) => old.color != color;
+  bool shouldRepaint(covariant _PinIconPainter old) => old.color != color;
 }
 
 List<PlayerState> _standings(GameState game) {

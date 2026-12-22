@@ -8,7 +8,7 @@ import '../../core/constants.dart';
 import '../../domain/models/board_position.dart';
 import '../../domain/models/player_color.dart';
 import '../../domain/rules/board_map.dart';
-import 'marble_painter.dart';
+import 'pin_painter.dart';
 
 class TokenComponent extends PositionComponent with TapCallbacks {
   TokenComponent({
@@ -44,7 +44,7 @@ class TokenComponent extends PositionComponent with TapCallbacks {
   static const _boardSize = 0.92;
   static const _yardSize = 1.4;
 
-  /// Resting in the yard the marble is drawn large, like the yard art.
+  /// Resting in the yard the pin is drawn large, like the yard art.
   void _fitTo(BoardPosition position) {
     size = Vector2.all(position is BasePosition ? _yardSize : _boardSize);
   }
@@ -57,7 +57,7 @@ class TokenComponent extends PositionComponent with TapCallbacks {
     if (position is BasePosition) {
       final (ox, oy) = BoardConstants.yardOrigin[color]!;
       final (dx, dy) = BoardConstants.baseSlotOffsets[position.slot];
-      return Vector2(ox + dx, oy + dy);
+      return Vector2(ox + dx, oy + dy + PinPainter.yardShift);
     }
     final (col, row) = BoardMap.cellOf(color, position);
     return Vector2(col + 0.5, row + 0.5);
@@ -116,6 +116,9 @@ class TokenComponent extends PositionComponent with TapCallbacks {
       _pulse += dt * (math.pi * 2 / TimingConstants.highlightPulseSeconds);
     }
     fan.add((fanTarget - fan)..scale(math.min(1, dt * 12)));
+    // Pins are taller than a square, so nearer rows draw over farther ones.
+    // Movable pins stay on top to remain visible and tappable.
+    priority = ((position.y + fan.y) * 10).round() + (highlighted ? 1000 : 0);
     if (invalidShake > 0) {
       invalidShake = math.max(0, invalidShake - dt * 8);
     }
@@ -137,103 +140,41 @@ class TokenComponent extends PositionComponent with TapCallbacks {
       _drawHalo(canvas, c, r);
     }
 
-    MarblePainter.paint(canvas, c, r, color);
+    // Movable pins hop on their disc.
+    final lift = highlighted ? 0.1 + 0.1 * math.sin(_pulse) : 0.0;
+    PinPainter.paint(canvas, c, r, color, lift: lift);
     canvas.restore();
-
-    if (highlighted) {
-      _drawPointer(canvas, c, r);
-    }
     canvas.restore();
   }
 
   static const _haloNavy = Color(0xFF0E2A80);
   static const _haloYellow = Color(0xFFFFE03A);
 
-  /// Bright yellow ring with a navy edge so it reads on any square or
-  /// token colour, plus a pulsing outer glow.
+  /// Bright yellow ring with a navy edge around the base disc, so it reads
+  /// on any square, plus a pulsing glow behind the whole pin.
   void _drawHalo(Canvas canvas, Offset c, double r) {
     final glow = 0.5 + 0.5 * math.sin(_pulse);
-    final ringR = r * (1.13 + 0.04 * glow);
+    final ring = PinPainter.discRect(
+      c,
+      r,
+    ).shift(Offset(0, r * 0.06)).inflate(r * (0.16 + 0.05 * glow));
 
-    canvas.drawCircle(
-      c,
-      ringR + r * 0.28,
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(
+          c.dx - r,
+          c.dy - PinPainter.top * r,
+          c.dx + r,
+          c.dy + PinPainter.bottom * r,
+        ),
+        Radius.circular(r),
+      ),
       Paint()
-        ..color = _haloYellow.withValues(alpha: 0.45 + 0.35 * glow)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.32),
+        ..color = _haloYellow.withValues(alpha: 0.5 + 0.4 * glow)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.3),
     );
-    canvas.drawCircle(
-      c,
-      ringR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.3
-        ..color = _haloNavy.withValues(alpha: 0.85),
-    );
-    canvas.drawCircle(
-      c,
-      ringR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.2
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF7B0), _haloYellow, Color(0xFFFFB300)],
-        ).createShader(Rect.fromCircle(center: c, radius: ringR)),
-    );
-    canvas.drawCircle(
-      c,
-      ringR - r * 0.1,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = r * 0.04
-        ..color = Colors.white.withValues(alpha: 0.6 + 0.4 * glow),
-    );
-  }
-
-  /// Bobbing gold arrow above the token, pointing down at it.
-  void _drawPointer(Canvas canvas, Offset c, double r) {
-    final bob = math.sin(_pulse) * r * 0.16;
-    final tipY = c.dy - r * 1.42 - bob;
-    final w = r * 0.5;
-    final h = r * 0.62;
-    final path = Path()
-      ..moveTo(c.dx, tipY)
-      ..lineTo(c.dx - w, tipY - h)
-      ..lineTo(c.dx + w, tipY - h)
-      ..close();
-    final bounds = Rect.fromLTRB(c.dx - w, tipY - h, c.dx + w, tipY);
-
-    canvas.drawPath(
-      path.shift(Offset(0, r * 0.08)),
-      Paint()..color = const Color(0x55000000),
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = r * 0.2
-        ..color = _haloNavy,
-    );
-    canvas.drawPath(
-      path,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFF3A0), _haloYellow, Color(0xFFF59E00)],
-        ).createShader(bounds),
-    );
-    canvas.drawLine(
-      Offset(c.dx - w * 0.55, tipY - h * 0.8),
-      Offset(c.dx + w * 0.55, tipY - h * 0.8),
-      Paint()
-        ..strokeWidth = r * 0.06
-        ..strokeCap = StrokeCap.round
-        ..color = const Color(0xAAFFFFFF),
-    );
+    canvas.drawOval(ring.inflate(r * 0.1), Paint()..color = _haloNavy);
+    canvas.drawOval(ring, Paint()..color = _haloYellow);
   }
 
   @override
@@ -243,7 +184,11 @@ class TokenComponent extends PositionComponent with TapCallbacks {
 
   @override
   bool containsLocalPoint(Vector2 point) {
-    return (point - fan - size / 2).length <= size.x * 0.45;
+    final r = size.x * 0.44;
+    final p = point - fan - size / 2;
+    return p.x.abs() <= r &&
+        p.y >= -PinPainter.top * r &&
+        p.y <= PinPainter.bottom * r;
   }
 
   void shake() {

@@ -27,10 +27,35 @@ class DiceWidget extends StatefulWidget {
   State<DiceWidget> createState() => _DiceWidgetState();
 }
 
-class _DiceWidgetState extends State<DiceWidget>
-    with SingleTickerProviderStateMixin {
+class _DiceWidgetState extends State<DiceWidget> with TickerProviderStateMixin {
   late final AnimationController _controller;
   var _display = 1;
+
+  /// Breathes while the dice is waiting to be tapped.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 750),
+  );
+
+  bool get _awaitingTap => widget.enabled && !widget.rolling;
+
+  void _syncPulse() {
+    if (_awaitingTap && !MediaQuery.disableAnimationsOf(context)) {
+      if (!_pulse.isAnimating) {
+        _pulse.repeat(reverse: true);
+      }
+    } else {
+      _pulse
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncPulse();
+  }
 
   static const _spinFaces = [1, 3, 5, 2, 6, 4, 3, 5, 1, 2];
 
@@ -54,6 +79,7 @@ class _DiceWidgetState extends State<DiceWidget>
   @override
   void didUpdateWidget(covariant DiceWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncPulse();
     if (widget.rolling && !oldWidget.rolling) {
       _controller.forward(from: 0).whenComplete(() {
         if (mounted) {
@@ -69,6 +95,7 @@ class _DiceWidgetState extends State<DiceWidget>
   @override
   void dispose() {
     _controller.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
@@ -102,30 +129,37 @@ class _DiceWidgetState extends State<DiceWidget>
               ),
               Positioned(
                 top: 12,
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.gold.withValues(
-                          alpha: widget.enabled ? 0.55 : 0.15,
+                child: AnimatedBuilder(
+                  animation: _pulse,
+                  builder: (context, child) => Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gold.withValues(
+                            alpha: _awaitingTap
+                                ? 0.5 + 0.4 * _pulse.value
+                                : 0.15,
+                          ),
+                          blurRadius: 18 + 8 * _pulse.value,
+                          spreadRadius: 3 * _pulse.value,
                         ),
-                        blurRadius: 18,
-                      ),
-                      const BoxShadow(
-                        color: Color(0x66000000),
-                        blurRadius: 8,
-                        offset: Offset(0, 4),
-                      ),
-                    ],
+                        const BoxShadow(
+                          color: Color(0x66000000),
+                          blurRadius: 8,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: child,
                   ),
                   child: CustomPaint(
                     painter: _RingPainter(progress: progress, urgent: urgent),
                     child: Center(
                       child: AnimatedBuilder(
-                        animation: _controller,
+                        animation: Listenable.merge([_controller, _pulse]),
                         builder: (context, child) {
                           final tilt =
                               math.sin(_controller.value * math.pi * 6) * 0.28;
@@ -135,7 +169,9 @@ class _DiceWidgetState extends State<DiceWidget>
                           return Transform.rotate(
                             angle: tilt,
                             child: Transform.scale(
-                              scale: widget.rolling ? 1 + 0.06 * bounce : 1,
+                              scale: widget.rolling
+                                  ? 1 + 0.06 * bounce
+                                  : 1 + 0.06 * _pulse.value,
                               child: child,
                             ),
                           );
@@ -149,6 +185,32 @@ class _DiceWidgetState extends State<DiceWidget>
                   ),
                 ),
               ),
+              if (_awaitingTap)
+                Positioned(
+                  bottom: 0,
+                  child: ExcludeSemantics(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0B1E4A),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.gold, width: 1.5),
+                      ),
+                      child: Text(
+                        'ROLL',
+                        style: AppFonts.uiStyle(
+                          size: 12.5,
+                          weight: 900,
+                          color: AppColors.gold,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (seconds != null)
                 Positioned(
                   top: 0,

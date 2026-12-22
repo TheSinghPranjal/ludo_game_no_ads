@@ -1,6 +1,9 @@
+import 'dart:ui' show Picture, PictureRecorder;
+
 import 'package:flame/camera.dart';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../core/constants.dart';
@@ -14,14 +17,46 @@ import 'tokens/token_component.dart';
 class BoardComponent extends PositionComponent {
   BoardComponent() : super(size: Vector2.all(15), position: Vector2.zero());
 
-  /// Yards with no player in this game; drawn with resting marbles.
-  Set<PlayerColor> idleColors = const {};
+  Set<PlayerColor> _idleColors = const {};
+
+  /// The board only changes with [idleColors], so it is recorded once
+  /// instead of being repainted every frame.
+  Picture? _picture;
+
+  /// Yards with no player in this game; drawn faded.
+  set idleColors(Set<PlayerColor> value) {
+    if (!setEquals(value, _idleColors)) {
+      _idleColors = value;
+      _clearPicture();
+    }
+  }
+
+  void _clearPicture() {
+    _picture?.dispose();
+    _picture = null;
+  }
+
+  Picture _record() {
+    final recorder = PictureRecorder();
+    BoardRenderer.paint(
+      Canvas(recorder),
+      Size(size.x, size.y),
+      idleColors: _idleColors,
+    );
+    return recorder.endRecording();
+  }
+
+  @override
+  void onRemove() {
+    _clearPicture();
+    super.onRemove();
+  }
 
   @override
   void render(Canvas canvas) {
     // Canonical fixed orientation: green TL, yellow TR, red BL, blue BR.
     // Never rotate / mirror based on player, turn, or network role.
-    BoardRenderer.paint(canvas, Size(size.x, size.y), idleColors: idleColors);
+    canvas.drawPicture(_picture ??= _record());
   }
 }
 
@@ -130,7 +165,6 @@ class LudoFlameGame extends FlameGame {
         world.add(component);
       } else {
         existing.highlighted = highlight.contains(token.tokenId);
-        existing.priority = existing.highlighted ? 1 : 0;
         if (snapIdle) {
           _snapIfIdle(token.tokenId);
         }

@@ -7,7 +7,8 @@ import '../../domain/models/player_color.dart';
 import 'board_renderer.dart';
 
 /// Blinks the yard of whoever's turn it is. Sits above the board and below
-/// the tokens; only the coloured frame flashes so yard tokens stay clear.
+/// the tokens; the glow stays on the
+/// edge so the yard keeps its colour.
 class TurnHighlightComponent extends PositionComponent {
   TurnHighlightComponent()
     : super(size: Vector2.all(15), position: Vector2.zero());
@@ -50,24 +51,22 @@ class TurnHighlightComponent extends PositionComponent {
 
     canvas.drawPath(
       frame,
-      Paint()..color = Colors.white.withValues(alpha: 0.38 * blink),
+      Paint()..color = Colors.white.withValues(alpha: 0.12 * blink),
     );
     canvas.drawRRect(
       yard.inflate(0.04),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.32
-        ..color = const Color(0xFFFFE03A).withValues(alpha: 0.55 * blink)
+        ..strokeWidth = 0.42
+        ..color = const Color(0xFFFFE03A).withValues(alpha: 0.35 + 0.45 * blink)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.18),
     );
     canvas.drawRRect(
       yard.deflate(0.05),
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.12
-        ..color = const Color(
-          0xFFFFF3A0,
-        ).withValues(alpha: 0.35 + 0.65 * blink),
+        ..strokeWidth = 0.16
+        ..color = const Color(0xFFFFF3A0).withValues(alpha: 0.6 + 0.4 * blink),
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/constants.dart';
@@ -11,6 +13,7 @@ class PlayerHudCard extends StatelessWidget {
     required this.player,
     required this.isTurn,
     required this.isLocal,
+    this.homeCount = 0,
     this.compact = false,
     this.pointerTowardBoard = true,
     this.pointerDown = true,
@@ -19,6 +22,9 @@ class PlayerHudCard extends StatelessWidget {
   final PlayerState player;
   final bool isTurn;
   final bool isLocal;
+
+  /// Tokens already home, shown as gold segments around the avatar.
+  final int homeCount;
   final bool compact;
   final bool pointerTowardBoard;
 
@@ -67,25 +73,31 @@ class PlayerHudCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            width: compact ? 36 : 42,
-            height: compact ? 36 : 42,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color.lerp(color, Colors.white, 0.15)!,
-                  AppColors.deepOf(player.color),
-                ],
+          Semantics(
+            label:
+                '$homeCount of ${BoardConstants.tokensPerPlayer} tokens home',
+            child: CustomPaint(
+              foregroundPainter: _HomeProgressPainter(homeCount),
+              child: Container(
+                width: compact ? 36 : 42,
+                height: compact ? 36 : 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color.lerp(color, Colors.white, 0.15)!,
+                      AppColors.deepOf(player.color),
+                    ],
+                  ),
+                ),
+                child: Icon(
+                  Icons.person_rounded,
+                  color: Colors.white,
+                  size: compact ? 24 : 28,
+                ),
               ),
-              border: Border.all(color: const Color(0x55FFFFFF), width: 1.5),
-            ),
-            child: Icon(
-              Icons.person_rounded,
-              color: Colors.white,
-              size: compact ? 24 : 28,
             ),
           ),
           const SizedBox(width: 8),
@@ -206,6 +218,38 @@ class _StableLabel extends StatelessWidget {
       ],
     );
   }
+}
+
+/// One arc per token around the avatar; gold once that token is home.
+class _HomeProgressPainter extends CustomPainter {
+  const _HomeProgressPainter(this.count);
+
+  final int count;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const total = BoardConstants.tokensPerPlayer;
+    const gap = 0.34;
+    const sweep = math.pi * 2 / total;
+    final rect = (Offset.zero & size).deflate(1);
+    for (var i = 0; i < total; i++) {
+      canvas.drawArc(
+        rect,
+        -math.pi / 2 + i * sweep + gap / 2,
+        sweep - gap,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 3
+          ..color = i < count ? AppColors.gold : const Color(0x80FFFFFF),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _HomeProgressPainter oldDelegate) =>
+      oldDelegate.count != count;
 }
 
 class _PointerPainter extends CustomPainter {

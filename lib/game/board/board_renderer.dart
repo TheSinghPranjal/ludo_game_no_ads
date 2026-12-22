@@ -5,16 +5,16 @@ import 'package:flutter/material.dart';
 import '../../core/constants.dart';
 import '../../domain/models/player_color.dart';
 import '../../domain/rules/board_map.dart';
-import '../tokens/marble_painter.dart';
+import '../tokens/pin_painter.dart';
 
 /// Paints the 15×15 Ludo board plus its wooden frame, which extends outside
 /// the grid by the BoardConstants.frame* margins.
 abstract final class BoardRenderer {
-  static const _seam = Color(0xFFDCD5CA);
+  static const _seam = Color(0xFFCDC2B1);
   static const _tile = Color(0xFFFFFFFF);
   static const _tileShade = Color(0xFFF1EEE8);
 
-  /// [idleColors] are yards without a player; they show resting marbles.
+  /// [idleColors] are yards without a player; they are faded and empty.
   static void paint(
     Canvas canvas,
     Size size, {
@@ -72,6 +72,8 @@ abstract final class BoardRenderer {
         ..color = const Color(0x66FFF1D6),
     );
 
+    _drawGroove(canvas, size, cell);
+
     // Light play surface; the gaps between tiles read as seams.
     final grid = RRect.fromRectAndRadius(
       Rect.fromLTWH(0, 0, size.width, size.height).inflate(cell * 0.04),
@@ -84,6 +86,17 @@ abstract final class BoardRenderer {
         ..style = PaintingStyle.stroke
         ..strokeWidth = cell * 0.05
         ..color = const Color(0x55A0652A),
+    );
+  }
+
+  /// Dark groove where the play surface sits in the frame.
+  static void _drawGroove(Canvas canvas, Size size, double cell) {
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        (Offset.zero & size).inflate(cell * 0.1),
+        Radius.circular(cell * 0.28),
+      ),
+      Paint()..color = const Color(0xFF8A4A12),
     );
   }
 
@@ -170,24 +183,23 @@ abstract final class BoardRenderer {
       final idle = idleColors.contains(color);
       for (final (dx, dy) in BoardConstants.baseSlotOffsets) {
         final c = Offset((origin.$1 + dx) * cell, (origin.$2 + dy) * cell);
-        if (idle) {
-          MarblePainter.paint(canvas, c, cell * 0.62, color);
-        } else {
-          // Empty socket: visible only when its token has left the yard.
-          canvas.drawCircle(
-            c,
-            cell * 0.56,
-            Paint()..color = base.withValues(alpha: 0.16),
-          );
-          canvas.drawCircle(
-            c,
-            cell * 0.56,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = cell * 0.05
-              ..color = base.withValues(alpha: 0.45),
-          );
-        }
+        // Empty socket under each pin: visible once its token has left.
+        final socket = PinPainter.discRect(
+          c.translate(0, PinPainter.yardShift * cell),
+          cell * 0.616,
+        );
+        canvas.drawOval(socket, Paint()..color = base.withValues(alpha: 0.22));
+        canvas.drawOval(
+          socket,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = cell * 0.05
+            ..color = base.withValues(alpha: 0.55),
+        );
+      }
+      if (idle) {
+        // Nobody plays this colour: fade the yard back.
+        canvas.drawRRect(yard, Paint()..color = const Color(0x99E9E4DA));
       }
     }
   }
@@ -209,7 +221,17 @@ abstract final class BoardRenderer {
           Radius.circular(cell * 0.1),
         );
         final color = _cellColor(col, row);
-        if (color == null) {
+        if (_isStarCell(col, row)) {
+          // Safe square: warm tint and a gold edge.
+          canvas.drawRRect(rrect, Paint()..color = const Color(0xFFFFF0BF));
+          canvas.drawRRect(
+            rrect.deflate(cell * 0.03),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = cell * 0.06
+              ..color = const Color(0xFFF2B632),
+          );
+        } else if (color == null) {
           canvas.drawRRect(
             rrect,
             Paint()
@@ -297,6 +319,38 @@ abstract final class BoardRenderer {
           ).createShader(rect),
       );
     }
+    _drawCenterEmblem(canvas, rect, cell);
+  }
+
+  /// White seams between the home triangles and a gold star medallion.
+  static void _drawCenterEmblem(Canvas canvas, Rect rect, double cell) {
+    final seam = Paint()
+      ..strokeWidth = cell * 0.07
+      ..color = const Color(0xE6FFFFFF);
+    canvas.drawLine(rect.topLeft, rect.bottomRight, seam);
+    canvas.drawLine(rect.topRight, rect.bottomLeft, seam);
+
+    final c = rect.center;
+    final r = cell * 0.62;
+    canvas.drawCircle(
+      c.translate(0, cell * 0.06),
+      r,
+      Paint()
+        ..color = const Color(0x66000000)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.08),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFF0A0), Color(0xFFFFC21A), Color(0xFFD98A00)],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
+    );
+    canvas.drawCircle(c, r * 0.8, Paint()..color = const Color(0xFF17409F));
+    _star(canvas, c, r * 0.58);
   }
 
   static void _drawStarsAndArrows(Canvas canvas, double cell) {
@@ -316,6 +370,16 @@ abstract final class BoardRenderer {
       PlayerColor.red: -math.pi / 2,
     };
     for (final entry in arrows.entries) {
+      // Chevron where this colour turns off the track towards home.
+      final (homeCol, homeRow) =
+          BoardConstants.trackCells[BoardConstants.approachIndex[entry.key]!];
+      _chevron(
+        canvas,
+        Offset((homeCol + 0.5) * cell, (homeRow + 0.5) * cell),
+        cell * 0.24,
+        entry.value,
+        AppColors.of(entry.key),
+      );
       final (col, row) =
           BoardConstants.trackCells[BoardMap.startIndex(entry.key)];
       _arrow(
@@ -387,6 +451,34 @@ abstract final class BoardRenderer {
     canvas.drawPath(path, Paint()..color = Colors.white);
     canvas.restore();
   }
+
+  static void _chevron(
+    Canvas canvas,
+    Offset c,
+    double r,
+    double angle,
+    Color color,
+  ) {
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(angle);
+    canvas.drawPath(
+      Path()
+        ..moveTo(-r * 0.45, -r)
+        ..lineTo(r * 0.55, 0)
+        ..lineTo(-r * 0.45, r),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * 0.5
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+    canvas.restore();
+  }
+
+  static bool _isStarCell(int col, int row) => BoardConstants.starTrackIndices
+      .any((i) => BoardConstants.trackCells[i] == (col, row));
 
   static bool _isPathCell(int col, int row) {
     final inCross = (row >= 6 && row <= 8) || (col >= 6 && col <= 8);
