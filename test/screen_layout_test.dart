@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo_game_no_ads/core/constants.dart';
 import 'package:ludo_game_no_ads/screens/game/game_screen.dart';
 import 'package:ludo_game_no_ads/screens/home/home_screen.dart';
+import 'package:ludo_game_no_ads/screens/hotseat/pass_and_play_setup_screen.dart';
 import 'package:ludo_game_no_ads/screens/result/result_screen.dart';
 import 'package:ludo_game_no_ads/screens/widgets/dice_widget.dart';
 import 'package:ludo_game_no_ads/state/providers/session_provider.dart';
@@ -76,6 +77,36 @@ void main() {
         find.ancestor(of: hero, matching: find.byType(Center)).first,
       );
       expect(slot.height, greaterThan(130));
+    });
+
+    testWidgets('player setup fits four players: $name', (tester) async {
+      await pumpScreen(tester, phone, const PassAndPlaySetupScreen());
+      expect(find.byType(TextField), findsNWidgets(2));
+      await tester.tap(find.text('4'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNWidgets(4));
+
+      final start = tester.getRect(find.text('START GAME'));
+      expect(
+        tester.getRect(find.byType(TextField).last).bottom,
+        lessThanOrEqualTo(start.top),
+      );
+      expect(
+        tester.getRect(find.text('Back')).bottom,
+        lessThanOrEqualTo(phone.$1.height - phone.$3),
+      );
+
+      // The pencil selects the name, and the field stays above the keyboard.
+      await tester.tap(find.byTooltip('Edit Red name'));
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      tester.testTextInput.enterText('Asha');
+      await tester.pumpAndSettle();
+      expect(find.text('Asha'), findsOneWidget);
+      expect(
+        tester.getRect(find.byType(TextField).last).bottom,
+        lessThanOrEqualTo(phone.$1.height - 300),
+      );
     });
 
     testWidgets('game keeps a playable board: $name', (tester) async {
