@@ -66,7 +66,7 @@ class _LogoPainter extends CustomPainter {
           foreground: paint,
         ),
       ),
-      textDirection: TextDirection.ltr,
+      _textDirection: TextDirection.ltr,
     )..layout();
 
     final probe = layout(Paint());

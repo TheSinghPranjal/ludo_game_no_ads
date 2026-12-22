@@ -703,7 +703,7 @@ class _MedalPainter extends CustomPainter {
           ),
         ],
       ),
-      textDirection: TextDirection.ltr,
+      _textDirection: TextDirection.ltr,
     )..layout();
     text.paint(canvas, c - Offset(text.width / 2, text.height / 2));
   }
