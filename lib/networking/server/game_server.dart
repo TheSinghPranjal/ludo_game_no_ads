@@ -55,6 +55,7 @@ class GameServer {
   String? _armedTurnId;
 
   GameState? get state => _state;
+  int? get boundPort => _http?.port;
   bool get isRunning => _http != null || _state != null;
 
   Future<void> start({
@@ -80,6 +81,10 @@ class GameServer {
     );
 
     final handler = webSocketHandler((WebSocketChannel channel, _) {
+      if (_sessions.length >= NetworkConstants.maxConnections) {
+        unawaited(channel.sink.close());
+        return;
+      }
       final session = _Session(id: _uuid.v4(), channel: channel);
       _sessions[session.id] = session;
       channel.stream.listen(
@@ -88,7 +93,9 @@ class GameServer {
         onError: (_) => _onDisconnect(session),
         cancelOnError: true,
       );
-    });
+      // Only browsers send an Origin header; the app never does. Refusing them
+      // all keeps web pages from reaching the host.
+    }, allowedOrigins: const []);
 
     _http = await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
     _heartbeat = Timer.periodic(NetworkConstants.heartbeatInterval, (_) {
@@ -112,12 +119,14 @@ class GameServer {
     _heartbeat?.cancel();
     _aiTimer?.cancel();
     _turnClock?.cancel();
-    for (final session in _sessions.values) {
+    // Closing a socket reports a disconnect, which edits [_sessions].
+    final closing = [..._sessions.values];
+    _sessions.clear();
+    for (final session in closing) {
       try {
         session.channel?.sink.close();
       } catch (_) {}
     }
-    _sessions.clear();
     _seenCommands.clear();
     await _http?.close(force: true);
     _http = null;
@@ -143,9 +152,12 @@ class GameServer {
   }
 
   void _onRaw(_Session session, dynamic raw) {
+    if (raw is! String || raw.length > NetworkConstants.maxMessageLength) {
+      unawaited(session.channel?.sink.close());
+      return;
+    }
     try {
-      final decoded = raw is String ? jsonDecode(raw) : raw;
-      final message = ClientMessage.tryParse(decoded);
+      final message = ClientMessage.tryParse(jsonDecode(raw));
       if (message == null) {
         _send(
           session,
@@ -257,11 +269,12 @@ class GameServer {
         ErrorMessage(code: error.code.name, message: error.message),
       );
     } catch (error) {
+      debugLog('COMMAND_FAILED', {'error': error});
       _send(
         session,
         ErrorMessage(
           code: GameErrorCode.malformedMessage.name,
-          message: error.toString(),
+          message: 'Request could not be processed',
         ),
       );
     }
@@ -273,10 +286,24 @@ class GameServer {
       throw GameException(GameErrorCode.hostUnavailable, 'Server is not ready');
     }
 
+    if (session.playerId != null) {
+      throw GameException(GameErrorCode.duplicateCommand, 'Already joined');
+    }
+
     if (message.playerId != null && message.reconnectToken != null) {
       final existing = state.playerById(message.playerId!);
+      // The host always plays in-process, so its seat is never reclaimable.
       if (existing != null &&
+          !existing.isHost &&
           existing.reconnectToken == message.reconnectToken) {
+        // Detach the dropped socket so its late timeout can't knock the
+        // player offline again.
+        for (final old in [..._sessions.values]) {
+          if (old.playerId == existing.playerId) {
+            old.playerId = null;
+            unawaited(old.channel?.sink.close());
+          }
+        }
         session.playerId = existing.playerId;
         _state = _engine.markConnected(state, existing.playerId, true);
         _send(session, CurrentGameStateMessage(game: _state!.toJson()));
@@ -294,9 +321,12 @@ class GameServer {
 
     final color = _nextColor(state, message.requestedColor);
     final playerId = message.playerId ?? _uuid.v4();
+    final name = String.fromCharCodes(
+      message.name.trim().runes.take(NetworkConstants.maxPlayerNameLength),
+    );
     final player = PlayerState(
       playerId: playerId,
-      name: message.name.trim().isEmpty ? 'Player' : message.name.trim(),
+      name: name.isEmpty ? 'Player' : name,
       color: color,
       isReady: false,
       isConnected: true,
@@ -327,38 +357,42 @@ class GameServer {
 
   void _leave(_Session session) {
     final playerId = session.playerId;
-    if (playerId == null || _state == null) {
-      return;
-    }
-    if (_state!.playerById(playerId)?.isHost == true) {
-      _broadcast(const HostDisconnectedMessage());
-      unawaited(stop());
-      return;
-    }
-    if (_state!.status == GameStatus.lobby) {
-      _state = _engine.removePlayer(_state!, playerId);
-    } else {
-      _state = _engine.markConnected(_state!, playerId, false);
-    }
-    _broadcast(PlayerLeftMessage(playerId: playerId, game: _state!.toJson()));
     session.playerId = null;
+    _dropPlayer(playerId);
   }
 
   void _onDisconnect(_Session session) {
-    _sessions.remove(session.id);
-    final playerId = session.playerId;
-    if (playerId == null || _state == null) {
+    // Both the heartbeat and the closed socket report the same disconnect.
+    if (_sessions.remove(session.id) == null) {
       return;
     }
-    if (_state!.playerById(playerId)?.isHost == true) {
+    _dropPlayer(session.playerId);
+  }
+
+  void _dropPlayer(String? playerId) {
+    final state = _state;
+    final player = playerId == null ? null : state?.playerById(playerId);
+    if (state == null || player == null) {
+      return;
+    }
+    if (player.isHost) {
       _broadcast(const HostDisconnectedMessage());
       unawaited(stop());
       return;
     }
-    try {
-      _state = _engine.markConnected(_state!, playerId, false);
-      _broadcast(PlayerLeftMessage(playerId: playerId, game: _state!.toJson()));
-    } catch (_) {}
+    final next = state.status == GameStatus.lobby
+        ? _engine.removePlayer(state, player.playerId)
+        : _engine.markConnected(state, player.playerId, false);
+    _state = next;
+    _broadcast(
+      PlayerLeftMessage(playerId: player.playerId, game: next.toJson()),
+    );
+    if (next.turnId != state.turnId) {
+      // The turn passed on, so its clock and any AI move must start again.
+      _actionGen++;
+      _armTurnClock();
+      _scheduleFollowUp();
+    }
   }
 
   void _play(_Session session, EngineResult Function(GameState) apply) {
@@ -456,11 +490,8 @@ class GameServer {
     if (state.phase == TurnPhase.waitingForMove &&
         state.validMoves.length == 1) {
       final tokenId = state.validMoves.single;
-      final delay = player.isAi
-          ? TimingConstants.autoMoveDelay
-          : TimingConstants.autoMoveDelay;
       _aiTimer?.cancel();
-      _aiTimer = Timer(delay, () {
+      _aiTimer = Timer(TimingConstants.autoMoveDelay, () {
         if (gen != _actionGen || _state == null) {
           return;
         }
@@ -538,10 +569,40 @@ class GameServer {
       _send(session, message);
 
   void _send(_Session session, ServerMessage message) {
-    final encoded = jsonEncode(message.toJson());
     session.onMessage?.call(message);
+    final channel = session.channel;
+    if (channel == null) {
+      return;
+    }
     try {
-      session.channel?.sink.add(encoded);
+      channel.sink.add(
+        jsonEncode(_withoutOtherTokens(message.toJson(), session.playerId)),
+      );
     } catch (_) {}
+  }
+
+  /// A reconnect token is what proves a seat belongs to a device, so each
+  /// device only ever receives its own.
+  static Map<String, dynamic> _withoutOtherTokens(
+    Map<String, dynamic> json,
+    String? playerId,
+  ) {
+    final game = json['game'];
+    if (game is! Map<String, dynamic>) {
+      return json;
+    }
+    return {
+      ...json,
+      'game': {
+        ...game,
+        'players': [
+          for (final player in game['players'] as List)
+            {
+              ...player as Map<String, dynamic>,
+              if (player['playerId'] != playerId) 'reconnectToken': '',
+            },
+        ],
+      },
+    };
   }
 }

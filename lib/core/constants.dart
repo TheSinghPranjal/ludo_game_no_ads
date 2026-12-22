@@ -206,6 +206,13 @@ abstract final class BoardConstants {
 
 abstract final class NetworkConstants {
   static const serverPort = 4040;
+
+  /// Limits on what an untrusted device on the same network can make the host
+  /// do. Real client messages are well under 1 KB.
+  static const maxMessageLength = 4096;
+  static const maxConnections = 8;
+  static const maxPlayerNameLength = 24;
+
   static const heartbeatInterval = Duration(seconds: 5);
   static const heartbeatTimeout = Duration(seconds: 15);
   static const reconnectGrace = Duration(seconds: 45);

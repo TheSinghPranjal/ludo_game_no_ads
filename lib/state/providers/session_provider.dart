@@ -17,28 +17,6 @@ final sessionProvider = NotifierProvider<SessionNotifier, SessionState>(
   SessionNotifier.new,
 );
 
-final gameStateProvider = Provider<GameState?>((ref) {
-  return ref.watch(sessionProvider).game;
-});
-
-final lobbyProvider = Provider<GameState?>((ref) {
-  final game = ref.watch(gameStateProvider);
-  return game?.status == GameStatus.lobby ? game : null;
-});
-
-final connectionProvider = Provider<ConnectionStatus>((ref) {
-  return ref.watch(sessionProvider).connection;
-});
-
-final localPlayerProvider = Provider((ref) {
-  final session = ref.watch(sessionProvider);
-  final id = session.localPlayerId;
-  if (id == null) {
-    return null;
-  }
-  return session.game?.playerById(id);
-});
-
 final currentTurnProvider = Provider<CurrentTurnView>((ref) {
   final session = ref.watch(sessionProvider);
   final game = session.game;
@@ -77,19 +55,6 @@ final diceProvider = Provider<DiceUiState>((ref) {
 
 /// Header sound toggle. The game has no audio yet; this records the choice.
 final soundEnabledProvider = StateProvider<bool>((ref) => true);
-
-final networkStatusProvider = Provider<String>((ref) {
-  final session = ref.watch(sessionProvider);
-  return switch (session.connection) {
-    ConnectionStatus.idle => 'Idle',
-    ConnectionStatus.hosting => 'Hosting',
-    ConnectionStatus.connecting => 'Connecting',
-    ConnectionStatus.connected =>
-      session.isHost ? 'Host' : 'Connected to ${session.connectedHost}',
-    ConnectionStatus.error => session.error ?? 'Error',
-    ConnectionStatus.local => 'Pass and play',
-  };
-});
 
 class SessionNotifier extends Notifier<SessionState> {
   final _uuid = const Uuid();
@@ -187,10 +152,11 @@ class SessionNotifier extends Notifier<SessionState> {
         clearError: true,
       );
     } catch (error) {
+      debugLog('HOST_FAILED', {'error': error});
       await _teardown();
       state = state.copyWith(
         connection: ConnectionStatus.error,
-        error: 'Could not start host: $error',
+        error: 'Could not start hosting. Please try again.',
       );
     }
   }
@@ -375,7 +341,11 @@ class SessionNotifier extends Notifier<SessionState> {
     if (json != null) {
       try {
         final incoming = GameState.fromJson(json);
-        if (game == null || incoming.revision >= game.revision) {
+        // Revisions only order updates within one game; a different game
+        // always replaces what is left of the last one.
+        if (game == null ||
+            incoming.gameId != game.gameId ||
+            incoming.revision >= game.revision) {
           game = incoming;
         }
       } catch (_) {
