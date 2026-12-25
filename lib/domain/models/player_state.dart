@@ -21,7 +21,17 @@ class PlayerState {
   final bool isHost;
   final bool isAi;
   final String reconnectToken;
+
+  /// Final place (1 = first), set once the player has finished.
   final int? rank;
+
+  String? get placeLabel => switch (rank) {
+    null => null,
+    1 => '1st',
+    2 => '2nd',
+    3 => '3rd',
+    final place => '${place}th',
+  };
 
   PlayerState copyWith({
     String? name,

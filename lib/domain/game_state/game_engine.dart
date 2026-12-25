@@ -77,6 +77,7 @@ class TurnChangedEvent extends EngineEvent {
   final String? reason;
 }
 
+/// A player brought every token home; the game may still be running.
 class PlayerWonEvent extends EngineEvent {
   const PlayerWonEvent(this.playerId);
   final String playerId;
@@ -170,7 +171,9 @@ class GameEngine {
     if (state.status == GameStatus.active &&
         !connected &&
         state.currentPlayerId == playerId) {
-      next = _advanceTurn(next, reason: 'disconnect').state;
+      next = GameRules.isGameDecided(next)
+          ? _finishGame(next)
+          : _advanceTurn(next, reason: 'disconnect').state;
     }
     return next.bumped();
   }
@@ -430,35 +433,22 @@ class GameEngine {
 
     if (GameRules.isWinner(next, playerId)) {
       final order = [...state.finishedOrder, playerId];
-      final remaining =
-          next.players
-              .where((p) => !order.contains(p.playerId))
-              .map((p) => p.playerId)
-              .toList()
-            ..sort(
-              (a, b) => GameRules.progressOf(
-                next,
-                b,
-              ).compareTo(GameRules.progressOf(next, a)),
-            );
-      final standings = [...order, ...remaining];
-      final players = [
-        for (final p in next.players)
-          p.copyWith(rank: standings.indexOf(p.playerId) + 1),
-      ];
-      next = next
-          .copyWith(
-            status: GameStatus.finished,
-            phase: TurnPhase.finished,
-            winnerId: playerId,
-            finishedOrder: standings,
-            players: players,
-            currentPlayerId: playerId,
-          )
-          .bumped();
-      events
-        ..add(PlayerWonEvent(playerId))
-        ..add(GameFinishedEvent(playerId));
+      next = _updatePlayer(
+        next,
+        playerId,
+        (p) => p.copyWith(rank: order.length),
+      ).copyWith(winnerId: order.first, finishedOrder: order);
+      events.add(PlayerWonEvent(playerId));
+
+      if (GameRules.isGameDecided(next)) {
+        next = _finishGame(next);
+        events.add(GameFinishedEvent(order.first));
+      } else {
+        // The rest play on for the remaining places.
+        final advanced = _advanceTurn(next, reason: 'player_finished');
+        next = advanced.state;
+        events.addAll(advanced.events);
+      }
       return EngineResult(state: next, events: events);
     }
 
@@ -598,6 +588,35 @@ class GameEngine {
           forfeitedSixes: false,
           turnTimerSecondsRemaining: TimingConstants.turnTimerSeconds,
           lastTurnWasAutoPlayed: false,
+        )
+        .bumped();
+  }
+
+  /// Ends the game: players still on the board take the last places, ordered
+  /// by how far their tokens got.
+  GameState _finishGame(GameState state) {
+    final remaining =
+        state.players
+            .map((p) => p.playerId)
+            .where((id) => !state.finishedOrder.contains(id))
+            .toList()
+          ..sort(
+            (a, b) => GameRules.progressOf(
+              state,
+              b,
+            ).compareTo(GameRules.progressOf(state, a)),
+          );
+    final standings = [...state.finishedOrder, ...remaining];
+    return state
+        .copyWith(
+          status: GameStatus.finished,
+          phase: TurnPhase.finished,
+          validMoves: const [],
+          finishedOrder: standings,
+          players: [
+            for (final p in state.players)
+              p.copyWith(rank: standings.indexOf(p.playerId) + 1),
+          ],
         )
         .bumped();
   }

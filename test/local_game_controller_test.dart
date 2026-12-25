@@ -55,7 +55,7 @@ void _expectConsistent(GameState state) {
 
 void main() {
   for (final count in [2, 3, 4]) {
-    test('$count-player pass-and-play games always reach a winner', () {
+    test('$count-player pass-and-play games play until one is left', () {
       for (var seed = 0; seed < 25; seed++) {
         final messages = <ServerMessage>[];
         final controller = LocalGameController(
@@ -80,13 +80,14 @@ void main() {
         }
         final done = controller.state!;
         expect(messages.whereType<ErrorMessage>(), isEmpty);
-        expect(done.winnerId, isNotNull);
-        expect(
-          done
-              .tokensFor(done.winnerId!)
-              .every((t) => t.position is HomePosition),
-          isTrue,
-        );
+        expect(done.winnerId, done.finishedOrder.first);
+        for (final (i, id) in done.finishedOrder.indexed) {
+          expect(
+            done.tokensFor(id).every((t) => t.position is HomePosition),
+            i < count - 1,
+            reason: 'only last place still has tokens out',
+          );
+        }
         expect(done.finishedOrder.toSet(), hasLength(count));
         expect(done.players.map((p) => p.rank).toSet(), {
           for (var r = 1; r <= count; r++) r,

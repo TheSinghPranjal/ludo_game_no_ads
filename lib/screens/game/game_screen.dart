@@ -136,6 +136,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           case TurnAutoPlayedMessage(:final playerId):
             final player = next.game?.playerById(playerId);
             _showBanner('Time up! Auto-played for ${player?.name ?? 'player'}');
+          case PlayerWonMessage(:final playerId):
+            final player = next.game?.playerById(playerId);
+            _showBanner(
+              '${player?.name ?? 'Player'} finished '
+              '${player?.placeLabel ?? ''}!',
+            );
           case TurnChangedMessage(reason: 'home', :final playerId):
             final player = next.game?.playerById(playerId);
             _showBanner('Token home! ${player?.name ?? 'Player'} rolls again');

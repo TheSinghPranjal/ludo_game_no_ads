@@ -85,12 +85,27 @@ abstract final class GameRules {
     return false;
   }
 
+  /// True once every token of [playerId] is home.
   static bool isWinner(GameState state, String playerId) {
     final tokens = state.tokensFor(playerId);
     if (tokens.length != BoardConstants.tokensPerPlayer) {
       return false;
     }
     return tokens.every((t) => t.state == TokenLogicalState.home);
+  }
+
+  /// The game runs until a single player is left on the board, who takes last
+  /// place. It also ends if someone has finished and everyone still on the
+  /// board has disconnected, since nobody could take the next turn.
+  static bool isGameDecided(GameState state) {
+    if (state.finishedOrder.isEmpty) {
+      return false;
+    }
+    final unfinished = state.players.where(
+      (p) => !state.finishedOrder.contains(p.playerId),
+    );
+    return unfinished.length <= 1 ||
+        !unfinished.any((p) => p.isConnected || p.isAi);
   }
 
   /// Total squares travelled by a player's tokens; used to rank non-winners.
@@ -113,9 +128,12 @@ abstract final class GameRules {
     return total;
   }
 
+  /// Next color in turn order that can still play; finished and disconnected
+  /// players are skipped.
   static PlayerColor? nextOccupiedColor(GameState state, PlayerColor current) {
     final occupied = state.players
         .where((p) => p.isConnected || p.isAi)
+        .where((p) => !state.finishedOrder.contains(p.playerId))
         .map((p) => p.color)
         .toSet();
     if (occupied.isEmpty) {

@@ -136,6 +136,8 @@ class PlayerHudCard extends StatelessWidget {
                   _StableLabel(
                     current: isTurn
                         ? (isLocal ? 'Your turn' : 'Playing')
+                        : player.placeLabel != null
+                        ? player.placeLabel!
                         : player.isConnected
                         ? player.color.displayName
                         : 'Away',
@@ -149,6 +151,8 @@ class PlayerHudCard extends StatelessWidget {
                       weight: 800,
                       color: isTurn
                           ? AppColors.playingText
+                          : player.placeLabel != null
+                          ? AppColors.gold
                           : AppColors.subtleText,
                       height: 1.15,
                     ),

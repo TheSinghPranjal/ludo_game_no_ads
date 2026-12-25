@@ -519,6 +519,86 @@ void main() {
       expect(result.events.whereType<PlayerWonEvent>(), isNotEmpty);
     });
 
+    /// [count] players in turn order, each one step from finishing.
+    GameState finalSteps(GameEngine engine, int count) {
+      final colors = BoardConstants.turnOrder.take(count).toList();
+      final players = [for (final c in colors) _player(id: c.name, color: c)];
+      final lobby = GameState.lobby(
+        gameId: 'game',
+        host: players.first,
+      ).copyWith(players: players);
+      final started = engine.startGame(lobby).state;
+      return started.copyWith(
+        tokens: [
+          for (final c in colors)
+            for (var i = 0; i < 4; i++)
+              _token(
+                '${c.name}_$i',
+                c.name,
+                c,
+                i == 0
+                    ? const BoardPosition.homePath(4)
+                    : const BoardPosition.home(),
+              ),
+        ],
+      );
+    }
+
+    EngineResult finishCurrent(GameEngine engine, GameState state) {
+      final id = state.currentPlayerId!;
+      final rolled = engine.rollDice(state, id).state;
+      return engine.moveToken(rolled, id, '${id}_0');
+    }
+
+    for (final count in [3, 4]) {
+      test('$count players: play goes on until one player is left', () {
+        final engine = _engine(List.filled(count, 1));
+        var state = finalSteps(engine, count);
+        final ids = state.players.map((p) => p.playerId).toList();
+        for (var i = 0; i < count - 1; i++) {
+          expect(state.status, GameStatus.active);
+          expect(state.currentPlayerId, ids[i]);
+          final result = finishCurrent(engine, state);
+          state = result.state;
+          expect(state.winnerId, ids.first);
+          expect(state.playerById(ids[i])!.rank, i + 1);
+          expect(
+            result.events.whereType<GameFinishedEvent>(),
+            hasLength(i == count - 2 ? 1 : 0),
+          );
+        }
+        expect(state.status, GameStatus.finished);
+        expect(state.finishedOrder, ids);
+        expect(state.playerById(ids.last)!.rank, count);
+      });
+    }
+
+    test('finished players are skipped when the turn comes round', () {
+      final engine = _engine([1, 2, 2, 2]);
+      var state = finalSteps(engine, 4);
+      final ids = state.players.map((p) => p.playerId).toList();
+      state = finishCurrent(engine, state).state;
+      for (var i = 1; i < 4; i++) {
+        expect(state.currentPlayerId, ids[i]);
+        state = engine.rollDice(state, ids[i]).state;
+      }
+      expect(state.currentPlayerId, ids[1]);
+    });
+
+    test('game ends if everyone still playing disconnects', () {
+      final engine = _engine([1]);
+      var state = finalSteps(engine, 3);
+      final ids = state.players.map((p) => p.playerId).toList();
+      state = finishCurrent(engine, state).state;
+      state = engine.markConnected(state, ids[1], false);
+      expect(state.status, GameStatus.active);
+      expect(state.currentPlayerId, ids[2]);
+      state = engine.markConnected(state, ids[2], false);
+      expect(state.status, GameStatus.finished);
+      expect(state.winnerId, ids.first);
+      expect(state.players.map((p) => p.rank).toSet(), {1, 2, 3});
+    });
+
     GameState homeRun(GameEngine engine, BoardPosition from) {
       final state = _started(engine);
       return state.copyWith(
