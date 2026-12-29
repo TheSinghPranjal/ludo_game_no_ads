@@ -1,11 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/core/constants.dart';
-import 'package:ludo_game_no_ads/domain/game_state/game_engine.dart';
-import 'package:ludo_game_no_ads/domain/models/game_state.dart';
-import 'package:ludo_game_no_ads/domain/rules/board_map.dart';
-import 'package:ludo_game_no_ads/domain/rules/game_rules.dart';
-import 'package:ludo_game_no_ads/domain/rules/movement.dart';
-import 'package:ludo_game_no_ads/services/dice_service.dart';
+import 'package:ludo_game_2027/core/constants.dart';
+import 'package:ludo_game_2027/domain/game_state/game_engine.dart';
+import 'package:ludo_game_2027/domain/models/game_state.dart';
+import 'package:ludo_game_2027/domain/rules/board_map.dart';
+import 'package:ludo_game_2027/domain/rules/game_rules.dart';
+import 'package:ludo_game_2027/domain/rules/movement.dart';
+import 'package:ludo_game_2027/services/dice_service.dart';
 
 PlayerState _player({
   required String id,

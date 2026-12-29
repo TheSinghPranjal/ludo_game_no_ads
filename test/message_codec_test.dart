@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/domain/models/board_position.dart';
-import 'package:ludo_game_no_ads/networking/protocol/messages.dart';
+import 'package:ludo_game_2027/domain/models/board_position.dart';
+import 'package:ludo_game_2027/networking/protocol/messages.dart';
 
 void main() {
   test('client ROLL_DICE round-trips and never carries a value', () {

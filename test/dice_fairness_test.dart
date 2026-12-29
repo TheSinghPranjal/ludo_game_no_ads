@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/services/dice_service.dart';
+import 'package:ludo_game_2027/services/dice_service.dart';
 
 void main() {
   test(

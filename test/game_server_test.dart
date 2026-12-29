@@ -4,11 +4,11 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/core/constants.dart';
-import 'package:ludo_game_no_ads/domain/models/game_state.dart';
-import 'package:ludo_game_no_ads/networking/protocol/messages.dart';
-import 'package:ludo_game_no_ads/networking/server/game_server.dart';
-import 'package:ludo_game_no_ads/state/providers/session_provider.dart';
+import 'package:ludo_game_2027/core/constants.dart';
+import 'package:ludo_game_2027/domain/models/game_state.dart';
+import 'package:ludo_game_2027/networking/protocol/messages.dart';
+import 'package:ludo_game_2027/networking/server/game_server.dart';
+import 'package:ludo_game_2027/state/providers/session_provider.dart';
 
 /// Talks to the host over a real socket, the way another phone would.
 class _Peer {

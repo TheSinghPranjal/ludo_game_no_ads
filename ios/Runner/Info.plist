@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Ludo Game : No Ads</string>
+	<string>Ludo Game 2027</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>ludo_game_no_ads</string>
+	<string>ludo_game_2027</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -54,7 +54,7 @@
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ludo Game : No Ads uses the local network so nearby devices can play together over Wi-Fi or a hotspot.</string>
+	<string>Ludo Game 2027 uses the local network so nearby devices can play together over Wi-Fi or a hotspot.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ludo._tcp</string>

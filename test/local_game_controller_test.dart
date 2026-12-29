@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/core/constants.dart';
-import 'package:ludo_game_no_ads/domain/game_state/local_game_controller.dart';
-import 'package:ludo_game_no_ads/domain/models/game_state.dart';
-import 'package:ludo_game_no_ads/domain/rules/board_map.dart';
-import 'package:ludo_game_no_ads/networking/protocol/messages.dart';
-import 'package:ludo_game_no_ads/services/dice_service.dart';
+import 'package:ludo_game_2027/core/constants.dart';
+import 'package:ludo_game_2027/domain/game_state/local_game_controller.dart';
+import 'package:ludo_game_2027/domain/models/game_state.dart';
+import 'package:ludo_game_2027/domain/rules/board_map.dart';
+import 'package:ludo_game_2027/networking/protocol/messages.dart';
+import 'package:ludo_game_2027/services/dice_service.dart';
 
 class _SeededDice implements DiceService {
   _SeededDice(int seed) : _random = Random(seed);

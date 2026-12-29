@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/app.dart';
-import 'package:ludo_game_no_ads/core/constants.dart';
-import 'package:ludo_game_no_ads/screens/widgets/dice_widget.dart';
-import 'package:ludo_game_no_ads/state/providers/session_provider.dart';
+import 'package:ludo_game_2027/app.dart';
+import 'package:ludo_game_2027/core/constants.dart';
+import 'package:ludo_game_2027/screens/widgets/dice_widget.dart';
+import 'package:ludo_game_2027/state/providers/session_provider.dart';
 
 void main() {
   testWidgets('home screen shows both play modes', (tester) async {

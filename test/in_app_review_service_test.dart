@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/services/review/in_app_review_service.dart';
+import 'package:ludo_game_2027/services/review/in_app_review_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeReviewApi {

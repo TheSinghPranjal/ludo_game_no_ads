@@ -7,7 +7,7 @@ import '../domain/models/player_color.dart';
 
 abstract final class AppInfo {
   /// Player-facing name. The native projects carry their own copies.
-  static const name = 'Ludo Game : No Ads';
+  static const name = 'Ludo Game 2027';
 }
 
 abstract final class AppColors {

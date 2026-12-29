@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/domain/models/player_color.dart';
-import 'package:ludo_game_no_ads/domain/models/player_state.dart';
-import 'package:ludo_game_no_ads/screens/widgets/player_card.dart';
+import 'package:ludo_game_2027/domain/models/player_color.dart';
+import 'package:ludo_game_2027/domain/models/player_state.dart';
+import 'package:ludo_game_2027/screens/widgets/player_card.dart';
 
 void main() {
   // A card that resizes when its turn starts shifts the board below it.

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/networking/network_info.dart';
+import 'package:ludo_game_2027/networking/network_info.dart';
 
 void main() {
   test('parses full IP, port, and 192.168 shorthand', () {

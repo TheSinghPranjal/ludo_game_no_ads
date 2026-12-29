@@ -2,13 +2,13 @@ import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ludo_game_no_ads/core/constants.dart';
-import 'package:ludo_game_no_ads/screens/game/game_screen.dart';
-import 'package:ludo_game_no_ads/screens/home/home_screen.dart';
-import 'package:ludo_game_no_ads/screens/hotseat/pass_and_play_setup_screen.dart';
-import 'package:ludo_game_no_ads/screens/result/result_screen.dart';
-import 'package:ludo_game_no_ads/screens/widgets/dice_widget.dart';
-import 'package:ludo_game_no_ads/state/providers/session_provider.dart';
+import 'package:ludo_game_2027/core/constants.dart';
+import 'package:ludo_game_2027/screens/game/game_screen.dart';
+import 'package:ludo_game_2027/screens/home/home_screen.dart';
+import 'package:ludo_game_2027/screens/hotseat/pass_and_play_setup_screen.dart';
+import 'package:ludo_game_2027/screens/result/result_screen.dart';
+import 'package:ludo_game_2027/screens/widgets/dice_widget.dart';
+import 'package:ludo_game_2027/state/providers/session_provider.dart';
 
 /// Every screen has to stay usable on small phones.
 void main() {
